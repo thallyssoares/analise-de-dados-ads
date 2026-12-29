@@ -1,125 +1,47 @@
-# Google Ads Elasticity & Marginal ROI Analysis 📈
+# Google Ads Elasticity & Marginal ROAS
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
-![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-orange)
-![Status](https://img.shields.io/badge/Status-Completed-green)
+An exploratory marketing analytics project on how attributed revenue varies with advertising spend, using transformed Google Ads and GA4 exports. This notebook demonstrates data preparation, response-curve modeling, average and marginal return on ad spend (ROAS), and the limitations of observational evidence.
 
-A data-driven analysis of Google Ads performance, focusing on **Marginal ROI**, **Account Elasticity**, and **Algorithm Behavior** (Performance Max vs. Standard Shopping).
+## Questions
 
----
+- How does the estimated revenue response change with spending within the observed range?
+- How do average ROAS (revenue / spend) and marginal ROAS (derivative of estimated revenue) differ?
+- How do paid and organic/direct sessions co-vary?
+- How do Performance Max and Shopping campaigns compare descriptively?
 
-## 🎯 Project Overview
+## Method
 
-Scaling ad spend is rarely linear. As investment increases, efficiency typically decreases due to auction saturation. The main goal of this project was to determine the **optimal spending point** for a large E-commerce account that needed to scale aggressively due to budget shifts from other channels.
+1. Normalize and aggregate Ads and GA4 records by day and campaign.
+2. Validate one-to-one join cardinality after aggregation and flag unmatched rows.
+3. Fit a quadratic revenue response curve for non-brand campaigns.
+4. Solve for average ROAS targets and calculate marginal ROAS from the derivative. Only display crossings or a revenue maximum within observed spend.
+5. Compare paid and organic/direct traffic using Pearson correlation and visualize descriptive campaign differences.
 
-**The core question:** Are we hitting a market saturation ceiling, or is the account structure inefficient?
+## Interpretation
 
-### Key Business Problems Solved:
-* **The "Average ROAS" Trap:** Moved the KPI focus from Average ROAS (which masks inefficiency) to **Marginal ROI** (the return on the *next* dollar spent).
-* **Cannibalization Check:** Verified if Paid Search was stealing traffic from Organic/Direct channels (Hypothesis testing).
-* **Algorithm Behavior:** Analyzed how **Performance Max (PMax)** and **Standard Shopping** react differently to "Target ROAS" constraints.
+The current notebook ran successfully on the included transformed inputs during the December 2026 documentation revision. No unmatched ad day/campaign rows were found in the input join. The observed paid-versus-organic/direct session correlation was approximately -0.02; the fitted non-brand revenue curve had no average ROAS 5.5 crossing within its observed spend range.
 
----
+These results are illustrative, not a recommendation for a live ad account. Revenue is not contribution profit. Correlation cannot establish or rule out cannibalization, and the input does not measure auction-level inventory or randomized effects of a target ROAS change. Incrementality requires a suitable controlled or quasi-experimental design and cost/margin assumptions.
 
-## 📊 Key Findings
+## Data handling
 
-### 1. The "Profit Zone" & Saturation
-By plotting the saturation curves, I identified that the account has a clear efficiency ceiling.
-* **Insight:** Spending above the "Profit Zone" resulted in a Marginal ROI < 1.0 (generating revenue at a loss), even though the dashboard showed a healthy Average ROAS.
+The dataset is derived from transformed exports, as described by the earlier project documentation, with generic campaign labels and modified numeric values. The current GA4 file further collapses source/medium into three categories (Google paid, organic/direct, other) and non-matching campaign labels into one bucket; rows are aggregated by date, channel, and campaign. The overall session and revenue sums of the previously committed transformed GA4 file are preserved. Notebook outputs were cleared and old specific campaign selectors removed. This reduces exposure in the current revision but does not certify that transformed data cannot identify a customer or that use/publication is authorized. Original dates and transformed aggregates remain. Prior commits remain intact; a separate historical privacy review and dataset authorization check are necessary before treating this as fully anonymized.
 
-### 2. PMax vs. Shopping Behavior
-The most critical technical insight came from analyzing how different campaign types reacted to a **Target ROAS increase**:
+## Run locally
 
-* **🛒 Standard Shopping (High Elasticity):**
-    * Restricted to Search/Shopping inventory.
-    * When forced to hit a higher ROAS, the algorithm **qualified the auction**, bringing in higher-intent users.
-    * **Result:** Revenue increased with efficiency.
-
-* **🤖 Performance Max (Low Elasticity):**
-    * Has access to cheaper inventory (Display, Discovery, YouTube).
-    * When forced to hit a higher ROAS, the algorithm **shifted spend away from Search** (expensive) to Display/Discovery (cheap) to satisfy the math.
-    * **Result:** Revenue stagnated, and lead quality dropped despite "hitting the target."
-
-### 3. No Cannibalization
-* Correlation analysis between Paid Sessions and Organic/Direct Sessions showed a coefficient near **0**. The saturation was structural to the paid channel, not a channel conflict.
-
----
-
-## 🛠️ Methodology & Stack
-
-**Tech Stack:**
-* **Python:** Core language.
-* **Pandas:** Data manipulation and ETL.
-* **Matplotlib / Seaborn:** Visualization and trend lines.
-* **Statsmodels / Scikit-learn:** Trend analysis and correlation.
-
-**Approach:**
-1.  **ETL:** Merged Google Ads (Cost, Clicks, ROAS) with GA4 data (Sessions, Bounce Rate).
-2.  **Saturation Modeling:** Plotted Cost vs. Revenue using polynomial regression to visualize the diminishing returns.
-3.  **Marginal ROI Calculation:** Calculated the derivative of the revenue curve to find the exact point where $1 spent = $1 returned.
-
----
-
-## 🔒 Data Privacy & Anonymization
-
-**Note to Readers:**
-The dataset used in this repository (`dummy_google_ads_data.csv`) has been strictly **anonymized** to protect client confidentiality.
-
-* **Campaign Names:** Mapped to generic labels (e.g., `Campaign_PMax_1`).
-* **Data Scaling:** All monetary values and volumes were transformed using a random scaling factor and noise injection.
-* **Integrity:** While the absolute numbers are fake, the **statistical correlations, trends, and saturation curves** were preserved to ensure the analysis code remains valid and reproducible.
-
----
-
-## 📂 Repository Structure
-
-```text
-├── data/
-│   ├── dummy_google_ads_data.csv   # Anonymized Ads data
-│   ├── dummy_ga4_data.csv          # Anonymized Analytics data
-├── src/
-│   ├── main.ipynb                     # Data Analysis
-│
-└── README.md
-
-```
-
-## 🚀 How to Run
-
-1. Clone this repository:
 ```bash
 git clone https://github.com/thallyssoares/analise-de-dados-ads.git
-
-```
-
-
-2. Install dependencies:
-```bash
-pip install pandas matplotlib seaborn numpy
-
-```
-
-
-3. Open the notebook:
-```bash
+cd analise-de-dados-ads
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 jupyter notebook src/main.ipynb
-
 ```
 
+All code cells can run offline from the bundled data (no ad-platform credentials required). The notebook file intentionally contains no stored cell outputs.
 
+## Author
 
----
+Thallys Soares — AI Engineer / Data Engineer with a background in marketing analytics and experimentation.
 
-## 📝 Author
-
-**Thallys Soares**
-*Performance Marketing Specialist & Data Analyst*
-
-I specialize in bridging the gap between Marketing Strategy and Data Science.
-
-* [Medium Article about this project](https://medium.com/@antoniothallys2017/why-scaling-ads-was-killing-our-profit-d5f31a5e10cc)
-* [LinkedIn Profile](www.linkedin.com/in/thallys-soares-media-analyst)
-
----
-
-*If you found this analysis useful, feel free to star ⭐ this repository!*
+[LinkedIn](https://www.linkedin.com/in/thallys-soares-data-engineer/) · [Related article on Medium](https://medium.com/@antoniothallys2017/why-scaling-ads-was-killing-our-profit-d5f31a5e10cc) (historical discussion; the current notebook's interpretation is scoped as above).
